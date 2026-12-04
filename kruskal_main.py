@@ -14,13 +14,8 @@ import sys
 import time
 from collections import defaultdict
 
-import kruskal
+from kruskal import kruskal
 
-# constants to represent the data for an edge in a tuple
-EDGE_ID = 0
-START_ID = 1
-END_ID = 2
-LENGTH = 3
 
 # reading in a graph from the file
 def read_graph(path):
@@ -77,12 +72,13 @@ def main():
     edges, adjacency, vertices = read_graph(args.input)
 
     start_time = time.perf_counter()
-    mst_edges = kruskal(vertices, edges)
+    mst_edges = kruskal(edges)
     elapsed = time.perf_counter() - start_time
 
     total = sum(e[3] for e in mst_edges)
     print(f"kruskal: {len(mst_edges)} edges, total length: {total:.6f}, time elapsed: {elapsed:.3f}s")
 
+    write_edges(args.output, mst_edges)
     print(f"Output to: {args.output}")
 
 if __name__ == "__main__":

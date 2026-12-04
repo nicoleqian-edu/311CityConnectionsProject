@@ -14,13 +14,7 @@ import sys
 import time
 from collections import defaultdict
 
-import prim
-
-# constants to represent the data for an edge in a tuple
-EDGE_ID = 0
-START_ID = 1
-END_ID = 2
-LENGTH = 3
+from prim import prim
 
 # reading in a graph from the file
 def read_graph(path):
@@ -83,6 +77,7 @@ def main():
     total = sum(e[3] for e in mst_edges)
     print(f"prim: {len(mst_edges)} edges, total length: {total:.6f}, time elapsed: {elapsed:.3f}s")
 
+    write_edges(args.output, mst_edges)
     print(f"Output to: {args.output}")
 
 if __name__ == "__main__":

@@ -1,17 +1,25 @@
 from min_heap import Min_Heap
-import pandas as pd
+import csv
 import time
 import cProfile
 
 def read_file(filename, col1, col2):
-    df = pd.read_csv(filename)
-    num_vertices = max(df[col1].max(), df[col2].max()) + 1
+    df = []
+    num_vertices = 0
+    with open(filename, newline="", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            edge_id = int(row["Edge ID"])
+            u = int(row[col1])
+            v = int(row[col2])
+            w = float(row["L2 Distance"])
+            df.append((edge_id, u, v, w))
+            num_vertices = max(num_vertices, u + 1, v + 1)
     return df, num_vertices
 
 def adj_list(df, num_vertices):
   adj = [[] for _ in range(num_vertices)]
   edges = []
-  for row in df.itertuples(index=False):
+  for row in df:
     e = row[0]
     u = row[1]
     v = row[2]
@@ -27,35 +35,69 @@ def get_sol_map(edges, sol):
         sol_map.append(edges[e])
     return sol_map
 
-def prim(adj, num_vertices):
+def prim(vertices, adjacency):
+    """Return the edges in one Prim MST.
+
+    vertices is a set of vertex IDs and adjacency maps each vertex to
+    (neighbour, edge) pairs, where edge is (id, u, v, length).
+    """
+    # Keep compatibility with the old adjacency-list form used by this file's
+    # standalone main function.
+    if isinstance(vertices, list) and isinstance(adjacency, int):
+        adj = vertices
+        num_vertices = adjacency
+        pq = Min_Heap()
+        visited = [False] * num_vertices
+        weight = 0
+        sol = []
+
+        if num_vertices:
+            pq.enqueue((0, 0, -1))
+
+        while pq:
+            u, w, e = pq.dequeue()
+
+            if visited[u]:
+                continue
+
+            visited[u] = True
+            weight += w
+
+            if e != -1:
+                sol.append(e)
+
+            for neighbour in adj[u]:
+                v = neighbour[0]
+                if not visited[v]:
+                    pq.enqueue((v, neighbour[1], neighbour[2]))
+
+        return weight, sol
+
+    if not vertices:
+        return []
 
     pq = Min_Heap()
-    visited = [False] * num_vertices
-    num_visited = 0
-    weight = 0
-    sol = []
+    visited = set()
+    chosen = []
 
-    # (node, weight, edge) -- change node back to 0
-    pq.enqueue((0, 0, -1))
+    start = next(iter(vertices))
+    pq.enqueue((start, 0, None))
 
-    while pq and num_visited < num_vertices:
-        u, w, e = pq.dequeue()
+    while pq:
+        u, w, edge = pq.dequeue()
 
-        if visited[u]:
+        if u in visited:
             continue
 
-        visited[u] = True
-        weight += w
+        visited.add(u)
+        if edge is not None:
+            chosen.append(edge)
 
-        if e != -1:
-            sol.append(e)
+        for v, candidate in adjacency[u]:
+            if v not in visited:
+                pq.enqueue((v, candidate[3], candidate))
 
-        for neighbour in adj[u]:
-            v = neighbour[0]
-            if visited[v] == False:
-                pq.enqueue((v, neighbour[1], neighbour[2]))
-
-    return weight, sol
+    return chosen
 
 def main():
     places = ["CA", "SF", "NA", "TG", "OL"]
